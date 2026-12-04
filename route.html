@@ -1,76 +1,115 @@
 {% extends "base.html" %}
-{% block who %}Курьер: {{ courier.short_name }}{% endblock %}
+{% from "_ui.html" import icon, vehicle_icon, map %}
+{% block title %}Маршрут {{ route.id }}{% endblock %}
 {% block content %}{% set cur = route.pending[0] if route.pending else None %}
-<div class="card">
-  <h2>Экран 3. Маршрут {{ route.id }}
-    {% if route.status == 'completed' %}<span class="tag low">завершен</span>{% else %}<span class="tag info">в работе</span>{% endif %}</h2>
-  <div class="muted">Курьер {{ courier.short_name }} ({{ courier.vehicle_label|lower }}), утвержден вариант {{ route.variant_label }}, начало {{ route.start_min|hhmm }}</div>
-
-  {% for n in route.notifications[:4] %}
-  <div class="box {{ 'warn' if ('пересчитан' in n or 'Правило' in n or 'позже окна' in n) else ('good' if 'завершен' in n or 'доставлен' in n else '') }}">{{ n }}</div>
-  {% endfor %}
-
-  <table style="margin-top:14px">
-    <tr><th>№</th><th>Заказ</th><th>Адрес</th><th>Окно</th><th>Прибытие</th><th>Вручение</th><th>Статус</th></tr>
-    {% for s in route.stops %}
-    <tr class="{{ 'done' if s.status in ('delivered', 'retry') else ('current' if cur and s is sameas cur) }}">
-      <td>{{ loop.index }}</td>
-      <td>{{ s.order_id }}{% if s.urgent %} <span class="tag high">срочный</span>{% endif %}</td>
-      <td>{{ s.address }}{% if s.note and s.status == 'pending' %}<div class="muted">{{ s.note }}</div>{% endif %}</td>
-      <td>{{ s.window_start|hhmm }}-{{ s.window_end|hhmm }}</td>
-      <td>{{ s.arrival|hhmm }}</td>
-      <td>{{ s.start|hhmm }}{% if s.late_min and s.status == 'pending' %} <span class="tag high">+{{ s.late_min }} мин</span>{% endif %}</td>
-      <td>{% if s.status == 'delivered' %}<span class="tag low">доставлен</span>
-          {% elif s.status == 'retry' %}<span class="tag medium">повторная попытка</span>
-          {% elif cur and s is sameas cur %}<span class="tag info">в пути</span>
-          {% else %}<span class="tag gray">ожидает</span>{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <div class="box">Протяженность: <b>{{ route.distance_km|dec }} км</b> &nbsp;&nbsp;
-    Окончание: <b>{{ route.end_min|hhmm }}</b> &nbsp;&nbsp;
-    Груз в машине: <b>{{ route.load|dec }} / {{ courier.capacity|dec }} кг</b> &nbsp;&nbsp;
-    Модельное время: <b>{{ route.clock|hhmm }}</b></div>
-
-  {% if route.status != 'completed' and cur %}
-  <div class="actions">
-    <form method="post" action="{{ url_for('route_event', rid=route.id) }}" class="inline">
-      <input type="hidden" name="kind" value="delivered">
-      <button class="btn ok">Заказ {{ cur.order_id }} доставлен</button></form>
-    <form method="post" action="{{ url_for('route_event', rid=route.id) }}" class="inline">
-      <input type="hidden" name="kind" value="client_unavailable">
-      <button class="btn sec">Клиент недоступен</button></form>
+<div class="head">
+  <div>
+    <div class="crumb">{{ 'Шаг 3 из 3' if user.role == 'dispatcher' else 'Мой маршрут' }}</div>
+    <h1>Маршрут {{ route.id }}
+      {% if route.status == 'completed' %}<span class="tag low" style="vertical-align:middle">завершен</span>{% else %}<span class="tag info" style="vertical-align:middle">в работе</span>{% endif %}</h1>
   </div>
-  <div class="box">
-    <b>Сообщить о проблеме</b>
-    <div class="actions" style="margin-top:8px">
+  <div class="chips">
+    <span class="chip">{{ vehicle_icon(courier, 15) }} <b>{{ courier.short_name }}</b> · {{ courier.vehicle_label|lower }}</span>
+    <span class="chip">Вариант <b>{{ route.variant_label }}</b></span>
+    <span class="chip">{{ icon('clock', 15) }} Модельное время <b>{{ route.clock|hhmm }}</b></span>
+  </div>
+</div>
+
+<div class="kpis" style="margin-bottom:18px">
+  <div class="kpi"><span>Протяженность</span><b>{{ route.distance_km|dec }} км</b></div>
+  <div class="kpi"><span>Окончание</span><b>{{ route.end_min|hhmm }}</b></div>
+  <div class="kpi"><span>Груз</span><b>{{ route.load|dec }} / {{ courier.capacity|dec }} кг</b></div>
+  <div class="kpi"><span>Осталось точек</span><b>{{ route.pending|length }} из {{ route.stops|length }}</b></div>
+</div>
+
+<div class="grid-side">
+  <div class="card">
+    <div class="card-head"><div><h2>Точки доставки</h2><div class="sub">Начало маршрута {{ route.start_min|hhmm }}</div></div></div>
+    <ul class="timeline">
+      <li class="depot"><span class="pin">С</span>
+        <div class="stop-card"><div class="stop-top"><b>Склад службы доставки</b><span class="muted">выезд {{ route.start_min|hhmm }}</span></div></div></li>
+      {% for s in route.stops %}
+      {% set st = 'done' if s.status == 'delivered' else ('retry' if s.status == 'retry' else ('cur' if cur and s is sameas cur else '')) %}
+      <li class="{{ st }}"><span class="pin">{% if s.status == 'delivered' %}{{ icon('check', 15) }}{% else %}{{ loop.index }}{% endif %}</span>
+        <div class="stop-card">
+          <div class="stop-top">
+            <div><b>{{ s.address }}</b> <span class="muted">· заказ {{ s.order_id }}</span>{% if s.urgent %} <span class="tag high">срочный</span>{% endif %}</div>
+            {% if s.status == 'delivered' %}<span class="tag low">доставлен</span>
+            {% elif s.status == 'retry' %}<span class="tag medium">повторная попытка</span>
+            {% elif st == 'cur' %}<span class="tag accent">в пути</span>
+            {% else %}<span class="tag gray">ожидает</span>{% endif %}
+          </div>
+          <div class="stop-meta">
+            <span>Окно <b>{{ s.window_start|hhmm }} - {{ s.window_end|hhmm }}</b></span>
+            <span>Прибытие <b>{{ s.arrival|hhmm }}</b></span>
+            <span>Вручение <b>{{ s.start|hhmm }}</b>{% if s.late_min and s.status == 'pending' %} <span class="tag high">+{{ s.late_min }} мин</span>{% endif %}</span>
+            <span>Вес <b>{{ s.weight|dec }} кг</b></span>
+          </div>
+          {% if s.note and s.status == 'pending' %}<div class="muted" style="margin-top:4px">{{ s.note }}</div>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if route.status != 'completed' and cur %}
+    <div class="actions" style="border-top:1px solid var(--line);padding-top:16px">
       <form method="post" action="{{ url_for('route_event', rid=route.id) }}" class="inline">
+        <input type="hidden" name="kind" value="delivered">
+        <button class="btn ok">{{ icon('check', 16) }} Заказ {{ cur.order_id }} доставлен</button></form>
+      <form method="post" action="{{ url_for('route_event', rid=route.id) }}" class="inline">
+        <input type="hidden" name="kind" value="client_unavailable">
+        <button class="btn sec">{{ icon('x', 16) }} Клиент недоступен</button></form>
+    </div>
+    {% elif route.status == 'completed' %}
+    <div class="note good"><span class="ni">{{ icon('flag') }}</span><div>Маршрут завершен, курьер свободен.
+      {% if user.role == 'dispatcher' %}<a href="{{ url_for('index') }}">Вернуться к вводу данных</a>{% endif %}</div></div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><div><h2>Схема маршрута</h2><div class="sub">г. {{ city }}, расстояния по координатам с поправкой на дороги</div></div></div>
+      {{ map(route_map(route.stops, shift.segments if courier.vehicle_class == 'Car' else [], (route.lat, route.lon) if route.status != 'completed' else None)) }}
+    </div>
+
+    {% if route.status != 'completed' and cur %}
+    <div class="card">
+      <div class="card-head"><div><h2>Сообщить о проблеме</h2><div class="sub">Маршрут пересчитается автоматически</div></div></div>
+      <form method="post" action="{{ url_for('route_event', rid=route.id) }}">
         <input type="hidden" name="kind" value="deviation">
-        Отклонился от маршрута на <input name="distance_km" value="1,0" size="4"> км
-        <button class="btn sec small">Сообщить</button></form>
-    </div>
-    <div class="actions">
-      <form method="post" action="{{ url_for('route_event', rid=route.id) }}" class="inline">
+        <label>Отклонение от маршрута, км</label>
+        <div style="display:flex;gap:8px"><input name="distance_km" value="1,0" style="width:110px"><button class="btn sec">Сообщить</button></div>
+      </form>
+      <form method="post" action="{{ url_for('route_event', rid=route.id) }}" style="margin-top:14px">
         <input type="hidden" name="kind" value="road_closure">
-        Перекрыта дорога:
-        <select name="segment">{% for g in shift.segments %}<option value="{{ g.id }}">{{ g.name }} ({{ g.state_label }})</option>{% endfor %}</select>
-        <button class="btn sec small">Сообщить</button></form>
+        <label>Перекрыта дорога</label>
+        <div style="display:flex;gap:8px">
+          <select name="segment" style="flex:1;min-width:0">{% for g in shift.segments %}<option value="{{ g.id }}">{{ g.name }} ({{ g.state_label }})</option>{% endfor %}</select>
+          <button class="btn sec">Сообщить</button></div>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-head"><div><h2>События</h2><div class="sub">Уведомления и сработавшие правила</div></div></div>
+      {% for n in route.notifications[:5] %}
+      <div class="note {{ 'warn' if ('пересчитан' in n or 'Правило' in n or 'позже окна' in n) else ('good' if 'завершен' in n or 'доставлен' in n else '') }}" style="margin-top:8px">
+        <span class="ni">{{ icon('alert' if ('Правило' in n or 'позже' in n) else 'info') }}</span><span>{{ n }}</span></div>
+      {% else %}
+      <div class="muted">Событий пока нет.</div>
+      {% endfor %}
+      {% if route.notifications|length > 5 or route.trace %}
+      <details>
+        <summary>Вся история и журнал правил</summary>
+        <ul>{% for n in route.notifications %}<li>{{ n }}</li>{% endfor %}</ul>
+        {% if route.trace %}
+        <div class="table-wrap"><table class="trace">
+          <thead><tr><th>Правило</th><th>Вывод</th></tr></thead>
+          <tbody>{% for t in route.trace %}<tr><td class="nw"><b>{{ t.rule }}.</b> {{ t.name }}</td><td>{{ t.text }}</td></tr>{% endfor %}</tbody>
+        </table></div>{% endif %}
+      </details>
+      {% endif %}
     </div>
   </div>
-  {% else %}
-  <div class="actions"><a class="btn pri" href="{{ url_for('index') }}">К вводу данных (курьер свободен)</a></div>
-  {% endif %}
-
-  {% if route.notifications|length > 4 or route.trace %}
-  <details>
-    <summary>История событий и сработавшие правила</summary>
-    <ul>{% for n in route.notifications %}<li>{{ n }}</li>{% endfor %}</ul>
-    {% if route.trace %}
-    <table class="trace">
-      <tr><th>Правило</th><th>Вывод</th></tr>
-      {% for t in route.trace %}<tr><td>{{ t.rule }}. {{ t.name }}</td><td>{{ t.text }}</td></tr>{% endfor %}
-    </table>{% endif %}
-  </details>
-  {% endif %}
 </div>
 {% endblock %}

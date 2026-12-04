@@ -1,84 +1,113 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon, vehicle_icon, map %}
+{% block title %}Варианты маршрута{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>Экран 2. Варианты маршрута</h2>
-  <div class="stat muted">
-    <span>Начало смены: <b>{{ result.start_min|hhmm }}</b></span>
-    <span>Курьеров с маршрутом: <b>{{ result.plans|length }}</b></span>
-    <span>Сработало правил: <b>{{ result.trace|length }}</b></span>
-    <span>Время вывода: <b>{{ result.elapsed_ms|dec }} мс</b></span>
+<div class="head">
+  <div>
+    <div class="crumb">Шаг 2 из 3</div>
+    <h1>Варианты маршрута</h1>
   </div>
-  {% if result.unassigned %}
-  <div class="box bad"><b>Не назначены заказы:</b>
-    <ul>{% for w in result.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
-  {% endif %}
-  <div class="actions">
-    <form method="post" action="{{ url_for('recalculate') }}" class="inline"><button class="btn sec">Пересчитать</button></form>
-    <a class="btn sec" href="{{ url_for('index') }}">Назад к вводу</a>
+  <div class="chips">
+    <span class="chip">{{ icon('clock', 15) }} Начало смены <b>{{ result.start_min|hhmm }}</b></span>
+    <span class="chip">Курьеров с маршрутом <b>{{ result.plans|length }}</b></span>
+    <span class="chip">{{ icon('brain', 15) }} Сработало правил <b>{{ result.trace|length }}</b></span>
+    <span class="chip">Вывод <b>{{ result.elapsed_ms|dec }} мс</b></span>
   </div>
 </div>
 
-{% for p in result.plans %}{% set rec = p.recommended %}
-<div class="card">
-  <h2>Курьер {{ p.courier.short_name }} ({{ p.courier.vehicle_label|lower }}, {{ p.courier.capacity|dec }} кг)</h2>
-  <div class="muted">Заказы: {{ p.orders|map(attribute='id')|join(', ') }}; груз {{ p.orders|sum(attribute='weight')|dec }} из {{ p.courier.capacity|dec }} кг</div>
-  <form method="post" action="{{ url_for('approve') }}">
-    <input type="hidden" name="courier_id" value="{{ p.courier.id }}">
-    <table style="margin-top:10px">
-      <tr><th></th><th>Вариант</th><th>Порядок точек</th><th>Длина</th><th>В пути</th><th>Окончание</th><th>Риск опоздания</th><th>Оценка</th></tr>
-      {% for v in p.variants %}
-      <tr class="{{ 'best' if loop.first }}">
-        <td>{% if not p.approved_route %}<input type="radio" name="variant" value="{{ v.label }}" {{ 'checked' if loop.first }}>{% endif %}</td>
-        <td class="nw"><b>{{ v.label }}</b>{% if loop.first %} (рекомендуется){% endif %}</td>
-        <td>{{ v.description }}</td>
-        <td class="nw">{{ v.distance_km|dec }} км</td>
-        <td class="nw">{{ v.drive_min }} мин</td>
-        <td>{{ v.end_min|hhmm }}</td>
-        <td><span class="tag {{ {'низкий':'low','средний':'medium','высокий':'high'}[v.risk] }}">{{ v.risk }}</span></td>
-        <td><b>{{ v.score }}</b></td>
-      </tr>
-      {% endfor %}
-    </table>
-    <details>
-      <summary>Расписание по вариантам</summary>
-      {% for v in p.variants %}
-      <table style="margin-top:8px">
-        <tr><th colspan="6">Вариант {{ v.label }}</th></tr>
-        <tr><th>№</th><th>Заказ</th><th>Адрес</th><th>Окно</th><th>Прибытие</th><th>Вручение</th></tr>
-        {% for s in v.stops %}
-        <tr><td>{{ loop.index }}</td><td>{{ s.order_id }}{% if s.urgent %} <span class="tag high">срочный</span>{% endif %}</td>
-          <td>{{ s.address }}</td><td>{{ s.window_start|hhmm }}-{{ s.window_end|hhmm }}</td>
-          <td>{{ s.arrival|hhmm }}</td>
-          <td>{{ s.start|hhmm }}{% if s.late_min %} <span class="tag high">опоздание {{ s.late_min }} мин</span>{% endif %}</td></tr>
+{% if result.unassigned %}
+<div class="note bad" style="margin:0 0 18px"><span class="ni">{{ icon('alert') }}</span>
+  <div><b>Не назначены заказы</b><ul>{% for w in result.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div></div>
+{% endif %}
+
+{% for p in result.plans %}{% set rec = p.recommended %}{% set load = p.orders|sum(attribute='weight') %}
+<form method="post" action="{{ url_for('approve') }}" class="card">
+  <input type="hidden" name="courier_id" value="{{ p.courier.id }}">
+  <div class="card-head">
+    <div class="courier-head">
+      <div class="vehicle {{ 'bike' if p.courier.vehicle_class != 'Car' }}">{{ vehicle_icon(p.courier, 24) }}</div>
+      <div>
+        <h2>{{ p.courier.short_name }}</h2>
+        <div class="sub">{{ p.courier.vehicle_label }} · заказы {{ p.orders|map(attribute='id')|join(', ') }} · груз {{ load|dec }} из {{ p.courier.capacity|dec }} кг</div>
+        <div class="loadbar"><i style="width: {{ [100, (load / p.courier.capacity * 100)|round]|min }}%"></i></div>
+      </div>
+    </div>
+    {% if p.approved_route %}
+      <a class="btn sec" href="{{ url_for('route_view', rid=p.approved_route) }}">{{ icon('route', 16) }} Маршрут {{ p.approved_route }} утвержден</a>
+    {% endif %}
+  </div>
+
+  <div class="grid-side" style="margin-bottom:0">
+    <div>
+      <div class="variants">
+        {% for v in p.variants %}
+        <label class="variant {{ 'rec' if loop.first }}">
+          {% if not p.approved_route %}<input type="radio" name="variant" value="{{ v.label }}" {{ 'checked' if loop.first }}>{% endif %}
+          <span class="score">{{ v.score }}<small>/100</small></span>
+          <div class="vl"><span class="letter">{{ v.label }}</span>{% if loop.first %}<span class="tag accent plain">рекомендуется</span>{% endif %}</div>
+          <div class="seq">{{ v.description }}</div>
+          <div class="kv">
+            <div>Длина<b>{{ v.distance_km|dec }} км</b></div>
+            <div>В пути<b>{{ v.drive_min }} мин</b></div>
+            <div>Окончание<b>{{ v.end_min|hhmm }}</b></div>
+            <div>Риск<b><span class="tag {{ {'низкий':'low','средний':'medium','высокий':'high'}[v.risk] }}">{{ v.risk }}</span></b></div>
+          </div>
+        </label>
         {% endfor %}
-      </table>
-      {% endfor %}
-    </details>
-    <div class="box"><b>Почему вариант {{ rec.label }}</b>
-      <ul>{% for line in p.explanation %}<li>{{ line }}</li>{% endfor %}</ul></div>
-    {% for w in p.warnings %}<div class="box warn"><b>Предупреждение:</b> {{ w }}</div>{% endfor %}
-    <div class="actions">
-      {% if p.approved_route %}
-        <span class="tag low">Утвержден маршрут {{ p.approved_route }}</span>
-        <a class="btn sec" href="{{ url_for('route_view', rid=p.approved_route) }}">Открыть маршрут</a>
-      {% else %}
-        <button class="btn ok">Утвердить выбранный вариант</button>
+      </div>
+
+      <div class="note info"><span class="ni">{{ icon('brain') }}</span>
+        <div><b>Почему вариант {{ rec.label }}</b><ul>{% for line in p.explanation %}<li>{{ line }}</li>{% endfor %}</ul></div></div>
+      {% for w in p.warnings %}<div class="note warn"><span class="ni">{{ icon('alert') }}</span><div><b>Предупреждение.</b> {{ w }}</div></div>{% endfor %}
+
+      <details>
+        <summary>Расписание по вариантам</summary>
+        {% for v in p.variants %}
+        <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th colspan="6">Вариант {{ v.label }}</th></tr>
+          <tr><th>№</th><th>Заказ</th><th>Адрес</th><th>Окно</th><th>Прибытие</th><th>Вручение</th></tr></thead>
+          <tbody>
+          {% for s in v.stops %}
+          <tr><td>{{ loop.index }}</td><td><b>{{ s.order_id }}</b>{% if s.urgent %} <span class="tag high">срочный</span>{% endif %}</td>
+            <td>{{ s.address }}</td><td class="nw">{{ s.window_start|hhmm }} - {{ s.window_end|hhmm }}</td>
+            <td>{{ s.arrival|hhmm }}</td>
+            <td class="nw">{{ s.start|hhmm }}{% if s.late_min %} <span class="tag high">опоздание {{ s.late_min }} мин</span>{% endif %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% endfor %}
+      </details>
+    </div>
+    <div>
+      {{ map(route_map(rec.stops, shift.segments if p.courier.vehicle_class == 'Car' else [])) }}
+      {% if not p.approved_route %}
+      <div class="actions end"><button class="btn ok big">{{ icon('check') }} Утвердить выбранный вариант</button></div>
       {% endif %}
     </div>
-  </form>
-</div>
+  </div>
+</form>
 {% endfor %}
 
 <div class="card">
-  <details>
-    <summary>Журнал логического вывода ({{ result.trace|length }} срабатываний правил)</summary>
-    <table class="trace" style="margin-top:8px">
-      <tr><th>Этап</th><th>Правило</th><th>Вывод</th></tr>
-      {% for t in result.trace %}
-      <tr><td>{{ {'classify':'анализ данных','check':'проверка плана','event':'событие'}.get(t.phase, t.phase) }}</td>
-        <td>{{ t.rule }}. {{ t.name }}</td><td>{{ t.text }}</td></tr>
-      {% endfor %}
-    </table>
-  </details>
+  <div class="card-head">
+    <div><h2>Журнал логического вывода</h2><div class="sub">{{ result.trace|length }} срабатываний правил, прямой вывод</div></div>
+    <div class="actions" style="margin:0">
+      <a class="btn sec small" href="{{ url_for('index') }}">{{ icon('arrow-left', 15) }} К вводу данных</a>
+      <form method="post" action="{{ url_for('recalculate') }}" class="inline"><button class="btn sec small">{{ icon('refresh', 15) }} Пересчитать</button></form>
+    </div>
+  </div>
+  <div class="table-wrap">
+  <table class="trace">
+    <thead><tr><th>Этап</th><th>Правило</th><th>Вывод</th></tr></thead>
+    <tbody>
+    {% for t in result.trace %}
+    <tr><td class="nw"><span class="tag {{ {'classify':'info','check':'medium','event':'accent'}.get(t.phase, 'gray') }} plain">{{ {'classify':'анализ данных','check':'проверка плана','event':'событие'}.get(t.phase, t.phase) }}</span></td>
+      <td class="nw"><b>{{ t.rule }}.</b> {{ t.name }}</td><td>{{ t.text }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
 </div>
 {% endblock %}

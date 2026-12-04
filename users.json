@@ -1,0 +1,32 @@
+{
+  "users": [
+    {
+      "login": "ivanova",
+      "full_name": "Иванова Анна Сергеевна",
+      "role": "dispatcher",
+      "password_hash": "pbkdf2:sha256:600000$11EsVbGakZ7oCPtj$005a9641a06a53f1ab2f1503188370ae7178fbfbeb0e67ea2b5a8e090e03c422",
+      "courier_id": null
+    },
+    {
+      "login": "petrov",
+      "full_name": "Петров Илья Андреевич",
+      "role": "courier",
+      "password_hash": "pbkdf2:sha256:600000$kjnohpHyskj3OuBq$70cee0429b0e4ee02c9edbb3cc9885995f6bbcff3ff808dd51c104497c1e9bd0",
+      "courier_id": "Courier_Petrov"
+    },
+    {
+      "login": "sidorov",
+      "full_name": "Сидоров Максим Олегович",
+      "role": "courier",
+      "password_hash": "pbkdf2:sha256:600000$KhWenxxDJYhUac6a$757966a997f2fd2ea49771e921dea46f357d7764827f6a297cb46d050b78f164",
+      "courier_id": "Courier_Sidorov"
+    },
+    {
+      "login": "slava",
+      "full_name": "Янушкевич Вячеслав Александрович",
+      "role": "dispatcher",
+      "password_hash": "pbkdf2:sha256:600000$MemCzgS2ZoDSaSKg$7c3ed555e87fd351941b57a11717b6fb227d2151bf7fcd1d671c494845db99ea",
+      "courier_id": null
+    }
+  ]
+}

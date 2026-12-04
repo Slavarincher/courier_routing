@@ -1,28 +1,54 @@
-<!doctype html>
+{% from "_ui.html" import icon %}<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}ЭС «Маршрут курьера»{% endblock %}</title>
+  <title>{% block title %}Маршрут курьера{% endblock %} · ЭС «Маршрут курьера»</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<div class="top">
-  <b>ЭС «Маршрут курьера»</b>
-  <nav>
-    <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">1. Ввод данных</a>
-    {% if has_plan %}<a href="{{ url_for('variants') }}" class="{{ 'on' if request.endpoint == 'variants' }}">2. Варианты маршрута</a>{% endif %}
-    {% for r in routes %}
-      <a href="{{ url_for('route_view', rid=r.id) }}" class="{{ 'on' if request.view_args and request.view_args.get('rid') == r.id }}">3. Маршрут {{ r.id }}{% if r.status == 'completed' %} ✓{% endif %}</a>
-    {% endfor %}
-  </nav>
-  <span class="who">{% block who %}Диспетчер: {{ shift.dispatcher }}{% endblock %}</span>
-</div>
-<div class="wrap">
-  {% for cat, msg in get_flashed_messages(with_categories=true) %}
-    <div class="flash {{ cat }}">{{ msg }}</div>
-  {% endfor %}
-  {% block content %}{% endblock %}
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">{{ icon('logo', 22) }}</div>
+      <div><b>Маршрут курьера</b><span>экспертная система · {{ city }}</span></div>
+    </div>
+    <nav class="nav">
+      {% if user.role == 'dispatcher' %}
+        <div class="nav-title">Смена</div>
+        <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}"><span class="num">1</span>Ввод данных</a>
+        <a href="{{ url_for('variants') }}" class="{{ 'on' if request.endpoint == 'variants' }} {{ '' if has_plan else 'off' }}"><span class="num">2</span>Варианты маршрута</a>
+        <div class="nav-title">Маршруты</div>
+        {% for r in routes %}
+        <a href="{{ url_for('route_view', rid=r.id) }}" class="{{ 'on' if request.view_args and request.view_args.get('rid') == r.id }}">
+          <span class="num">3</span>Маршрут {{ r.id }}
+          <span class="badge {{ 'done' if r.status == 'completed' }}">{{ 'завершен' if r.status == 'completed' else 'в работе' }}</span></a>
+        {% else %}
+        <a class="off"><span class="num">3</span>Нет утвержденных</a>
+        {% endfor %}
+      {% else %}
+        <div class="nav-title">Курьер</div>
+        <a href="{{ url_for('my_route') }}" class="{{ 'on' if request.endpoint in ('my_route', 'route_view') }}">{{ icon('route') }}Мой маршрут</a>
+        {% for r in routes if r.status == 'completed' %}
+        <a href="{{ url_for('route_view', rid=r.id) }}">{{ icon('check') }}Маршрут {{ r.id }}<span class="badge done">завершен</span></a>
+        {% endfor %}
+      {% endif %}
+    </nav>
+    <div class="spacer"></div>
+    <div class="me">
+      <div class="avatar">{{ user.initials }}</div>
+      <div class="who"><b title="{{ user.full_name }}">{{ user.short_name }}</b><span>{{ user.role_label }} · {{ user.login }}</span></div>
+      <form method="post" action="{{ url_for('logout') }}"><button class="icon-btn" title="Выйти">{{ icon('logout') }}</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="toasts">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="toast {{ cat }}"><span class="dot"></span><span>{{ msg }}</span></div>
+      {% endfor %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
 </div>
 </body>
 </html>

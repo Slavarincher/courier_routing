@@ -39,48 +39,48 @@
 
 ([Zone_Centr] of  RestrictedZone
 
-	(zoneName "Центр (пешеходная зона)"))
+	(zoneName "Центр (пешеходная ул. Советская)"))
 
-([Zone_Uruchye] of  OpenZone
+([Zone_Vostok] of  OpenZone
 
-	(zoneName "Уручье"))
+	(zoneName "Восток"))
 
-([Traffic_Pobediteley] of  Congestion
+([Traffic_Masherova] of  Congestion
 
-	(roadSegment "пр. Победителей, у ст. м. Немига")
+	(roadSegment "пр. Машерова, центр")
 	(delayMin 18))
 
-([Traffic_Nezavisimosti] of  FreeFlow
+([Traffic_Moskovskaya] of  FreeFlow
 
-	(roadSegment "пр. Независимости, Уручье")
+	(roadSegment "ул. Московская, у БрГТУ")
 	(delayMin 0))
 
 ([Order_1001] of  Order
 
 	(orderId "1001")
-	(address "ул. Городецкая, 32")
+	(address "ул. Московская, 267")
 	(priority high)
 	(weightKg 12.5)
 	(windowStart "10:00")
 	(windowEnd "11:00")
-	(belongsToZone [Zone_Uruchye])
+	(belongsToZone [Zone_Vostok])
 	(includedInRoute [Route_R1]))
 
 ([Order_1002] of  Order
 
 	(orderId "1002")
-	(address "пр. Независимости, 168")
+	(address "ул. Московская, 202")
 	(priority medium)
 	(weightKg 40.0)
 	(windowStart "11:00")
 	(windowEnd "13:00")
-	(belongsToZone [Zone_Uruchye])
+	(belongsToZone [Zone_Vostok])
 	(includedInRoute [Route_R1]))
 
 ([Order_1003] of  Order
 
 	(orderId "1003")
-	(address "ул. Интернациональная, 9")
+	(address "ул. Советская, 46")
 	(priority high)
 	(weightKg 2.0)
 	(windowStart "12:00")
@@ -91,7 +91,7 @@
 ([Order_1004] of  Order
 
 	(orderId "1004")
-	(address "ул. Зыбицкая, 4")
+	(address "ул. Гоголя, 18")
 	(priority low)
 	(weightKg 3.5)
 	(windowStart "14:00")
@@ -105,9 +105,9 @@
 	(includesOrder [Order_1001] [Order_1002])
 	(managedBy [Dispatcher_Ivanova])
 	(executedBy [Courier_Petrov])
-	(affectedBy [Traffic_Pobediteley])
-	(passesThrough [Zone_Uruchye])
-	(totalDistanceKm 14.2)
+	(affectedBy [Traffic_Masherova])
+	(passesThrough [Zone_Vostok])
+	(totalDistanceKm 7.5)
 	(estimatedTimeMin 55)
 	(routeStatus in_progress))
 
@@ -117,8 +117,8 @@
 	(includesOrder [Order_1003] [Order_1004])
 	(managedBy [Dispatcher_Ivanova])
 	(executedBy [Courier_Sidorov])
-	(affectedBy [Traffic_Nezavisimosti])
+	(affectedBy [Traffic_Moskovskaya])
 	(passesThrough [Zone_Centr])
-	(totalDistanceKm 4.1)
+	(totalDistanceKm 1.6)
 	(estimatedTimeMin 25)
 	(routeStatus forming))

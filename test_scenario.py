@@ -71,7 +71,7 @@ class ControlExample(unittest.TestCase):
         r = self.es.approve(self.shift, "Courier_Petrov", "A")
         msgs = self.es.handle_event(self.shift, r.id, "deviation", {"distance_km": "2"})
         self.assertTrue(any("Правило 8" in m for m in msgs))
-        msgs = self.es.handle_event(self.shift, r.id, "road_closure", {"segment": "Traffic_Nezavisimosti"})
+        msgs = self.es.handle_event(self.shift, r.id, "road_closure", {"segment": "Traffic_Moskovskaya"})
         self.assertTrue(any("Правило 10" in m for m in msgs))
         self.es.handle_event(self.shift, r.id, "delivered", {})
         msgs = self.es.handle_event(self.shift, r.id, "client_unavailable", {})
@@ -85,7 +85,7 @@ class ControlExample(unittest.TestCase):
         r = self.es.approve(self.shift, "Courier_Petrov", "A")
         self.es.handle_event(self.shift, r.id, "delivered", {})
         self.es.handle_event(self.shift, r.id, "delivered", {})
-        o, err = self.es.validate_order({"address": "ул. Ложинская, 5", "priority": "high", "weight": "3",
+        o, err = self.es.validate_order({"address": "ул. Сябровская, 47", "priority": "high", "weight": "3",
                                          "window_start": "11:00", "window_end": "12:30"}, self.shift)
         self.shift.orders.append(o)
         res = self.es.plan(self.shift)

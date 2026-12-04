@@ -1,0 +1,33 @@
+{% extends "auth_base.html" %}
+{% block title %}Вход{% endblock %}
+{% block form %}
+<h2>Вход в систему</h2>
+<p class="lead">Введите логин и пароль, чтобы продолжить работу.</p>
+{% if error %}<div class="note bad flash-inline"><span class="ni">{{ icon('alert') }}</span><span>{{ error }}</span></div>{% endif %}
+<form method="post" novalidate>
+  <div class="field">
+    <label for="login">Логин</label>
+    <input id="login" name="login" value="{{ form.login }}" autocomplete="username" autofocus class="{{ 'err' if error }}" placeholder="например, ivanova">
+  </div>
+  <div class="field">
+    <label for="password">Пароль</label>
+    <div class="pw">
+      <input id="password" name="password" type="password" autocomplete="current-password" class="{{ 'err' if error }}" placeholder="••••••••">
+      <button type="button" title="Показать пароль">{{ icon('eye') }}</button>
+    </div>
+  </div>
+  <div class="row-between field">
+    <label class="check"><input type="checkbox" name="remember" {{ 'checked' if form.remember }}> Запомнить меня</label>
+  </div>
+  <button class="btn pri big block">Войти</button>
+</form>
+<div class="alt">Нет учетной записи? <a href="{{ url_for('register') }}">Зарегистрироваться</a></div>
+<div class="demo">
+  <b>Демо-доступ</b>
+  <table>
+    {% for d in demo %}
+    <tr><td>{{ 'Диспетчер' if d.role == 'dispatcher' else 'Курьер' }}</td><td>{{ d.full_name.split()[0] }}</td><td><code>{{ d.login }}</code></td><td><code>{{ d.password }}</code></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

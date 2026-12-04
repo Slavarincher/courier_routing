@@ -1,0 +1,80 @@
+{% extends "auth_base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block form %}
+<h2>Регистрация</h2>
+<p class="lead">Создайте учетную запись диспетчера или курьера.</p>
+<form method="post" novalidate>
+  <div class="field">
+    <label>Роль</label>
+    <div class="seg-ctl">
+      {% for key, label in roles.items() %}
+      <label><input type="radio" name="role" value="{{ key }}" {{ 'checked' if form.role == key }}>
+        <span>{{ label }}<small>{{ 'планирует и утверждает маршруты' if key == 'dispatcher' else 'выполняет маршрут, сообщает о событиях' }}</small></span></label>
+      {% endfor %}
+    </div>
+    {% if errors.role %}<div class="ferr">{{ errors.role }}</div>{% endif %}
+  </div>
+  <div class="field" id="courier-field">
+    <label for="courier_id">Курьер из Базы Знаний</label>
+    <select id="courier_id" name="courier_id" class="{{ 'err' if errors.courier_id }}">
+      <option value="">- выберите -</option>
+      {% for cid, name, vehicle, taken in couriers %}
+      <option value="{{ cid }}" {{ 'selected' if form.courier_id == cid }} {{ 'disabled' if taken }}>{{ name }} ({{ vehicle|lower }}){{ ' - занят' if taken }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.courier_id %}<div class="ferr">{{ errors.courier_id }}</div>{% endif %}
+  </div>
+  <div class="field">
+    <label for="full_name">ФИО</label>
+    <input id="full_name" name="full_name" value="{{ form.full_name }}" class="{{ 'err' if errors.full_name }}" placeholder="Фамилия Имя Отчество">
+    {% if errors.full_name %}<div class="ferr">{{ errors.full_name }}</div>{% endif %}
+  </div>
+  <div class="field">
+    <label for="login">Логин</label>
+    <input id="login" name="login" value="{{ form.login }}" autocomplete="username" class="{{ 'err' if errors.login }}" placeholder="латиница, цифры, _ и .">
+    {% if errors.login %}<div class="ferr">{{ errors.login }}</div>{% endif %}
+  </div>
+  <div class="field">
+    <label for="password">Пароль</label>
+    <div class="pw">
+      <input id="password" name="password" type="password" autocomplete="new-password" class="{{ 'err' if errors.password }}" placeholder="не менее 6 символов, буквы и цифры">
+      <button type="button" title="Показать пароль">{{ icon('eye') }}</button>
+    </div>
+    <div class="strength"><i id="strength"></i></div>
+    {% if errors.password %}<div class="ferr">{{ errors.password }}</div>{% endif %}
+  </div>
+  <div class="field">
+    <label for="password2">Повторите пароль</label>
+    <div class="pw">
+      <input id="password2" name="password2" type="password" autocomplete="new-password" class="{{ 'err' if errors.password2 }}">
+      <button type="button" title="Показать пароль">{{ icon('eye') }}</button>
+    </div>
+    {% if errors.password2 %}<div class="ferr">{{ errors.password2 }}</div>{% endif %}
+  </div>
+  <button class="btn pri big block">Создать учетную запись</button>
+</form>
+<div class="alt">Уже есть учетная запись? <a href="{{ url_for('login') }}">Войти</a></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var f = document.getElementById('courier-field');
+  function sync() {
+    var r = document.querySelector('input[name=role]:checked');
+    f.style.display = r && r.value === 'courier' ? '' : 'none';
+  }
+  document.querySelectorAll('input[name=role]').forEach(function (x) { x.addEventListener('change', sync); });
+  sync();
+  var p = document.getElementById('password'), s = document.getElementById('strength');
+  p.addEventListener('input', function () {
+    var v = p.value, n = 0;
+    if (v.length >= 6) n++;
+    if (v.length >= 10) n++;
+    if (/\d/.test(v) && /[A-Za-zА-Яа-я]/.test(v)) n++;
+    if (/[^A-Za-zА-Яа-я0-9]/.test(v)) n++;
+    s.style.width = (n * 25) + '%';
+    s.style.background = ['#d64545', '#d64545', '#c27c0e', '#1f9d6b', '#1f9d6b'][n];
+  });
+})();
+</script>
+{% endblock %}

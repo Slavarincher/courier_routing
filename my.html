@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, vehicle_icon %}
+{% block title %}Мой маршрут{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <div class="crumb">Кабинет курьера</div>
+    <h1>Мой маршрут</h1>
+  </div>
+  {% if courier %}
+  <div class="chips">
+    <span class="chip">{{ vehicle_icon(courier, 15) }} <b>{{ courier.short_name }}</b> · {{ courier.vehicle_label|lower }}</span>
+    <span class="chip">Рейтинг <b>{{ courier.rating|dec }}</b></span>
+    <span class="chip">Грузоподъемность <b>{{ courier.capacity|dec }} кг</b></span>
+  </div>
+  {% endif %}
+</div>
+<div class="card empty-state">
+  <div class="big-ico">{{ icon('route', 34) }}</div>
+  <h2>Утвержденного маршрута пока нет</h2>
+  <p>Когда диспетчер утвердит маршрут, здесь появится список точек доставки с расчетным временем прибытия. Обновите страницу позже.</p>
+  <div class="actions" style="justify-content:center"><a class="btn sec" href="{{ url_for('my_route') }}">{{ icon('refresh', 16) }} Обновить</a></div>
+  {% if done %}
+  <p style="margin-top:22px">Завершенные маршруты:
+    {% for r in done %}<a href="{{ url_for('route_view', rid=r.id) }}">{{ r.id }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+  {% endif %}
+</div>
+{% endblock %}

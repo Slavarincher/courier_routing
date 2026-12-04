@@ -1,0 +1,59 @@
+{% from "_ui.html" import icon %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · ЭС «Маршрут курьера»</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toasts">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast {{ cat }}"><span class="dot"></span><span>{{ msg }}</span></div>
+  {% endfor %}
+</div>
+<div class="auth">
+  <section class="auth-art">
+    <div class="brand">
+      <div class="logo">{{ icon('logo', 22) }}</div>
+      <div><b>Маршрут курьера</b><span>экспертная система · {{ city }}</span></div>
+    </div>
+    <svg class="bg" viewBox="0 0 560 520" fill="none">
+      <g stroke="#3b5283" stroke-width="1">
+        {% for i in range(0, 9) %}<line x1="{{ i * 70 }}" y1="0" x2="{{ i * 70 }}" y2="520"/>{% endfor %}
+        {% for i in range(0, 8) %}<line x1="0" y1="{{ i * 70 }}" x2="560" y2="{{ i * 70 }}"/>{% endfor %}
+      </g>
+      <path d="M60 430 C 140 420, 150 330, 230 320 S 330 250, 360 190 S 450 110, 500 80" stroke="#ff7a1a" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <path d="M90 140 C 160 170, 200 230, 230 320" stroke="#7fa3e6" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>
+      <circle cx="60" cy="430" r="13" fill="#ff7a1a"/>
+      <circle cx="230" cy="320" r="11" fill="#13203a" stroke="#fff" stroke-width="3"/>
+      <circle cx="360" cy="190" r="11" fill="#13203a" stroke="#fff" stroke-width="3"/>
+      <circle cx="500" cy="80" r="11" fill="#13203a" stroke="#ff7a1a" stroke-width="3"/>
+      <circle cx="90" cy="140" r="9" fill="#13203a" stroke="#7fa3e6" stroke-width="3"/>
+      <circle cx="320" cy="300" r="60" fill="rgba(214,69,69,.15)" stroke="rgba(214,69,69,.6)" stroke-dasharray="5 4"/>
+    </svg>
+    <h1>Маршруты курьеров, которые <em>объясняют</em> свои решения</h1>
+    <p>Система по правилам «ЕСЛИ - ТО» распределяет заказы, учитывает пробки, временные окна и пешеходные зоны и предлагает диспетчеру лучшие варианты.</p>
+    <div class="feat">
+      <div><b>14</b>правил базы знаний</div>
+      <div><b>&lt; 1 с</b>на 50 точек</div>
+      <div><b>3</b>варианта маршрута</div>
+    </div>
+  </section>
+  <section class="auth-form">
+    <div class="auth-box">
+      {% block form %}{% endblock %}
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.pw button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input');
+    i.type = i.type === 'password' ? 'text' : 'password';
+  });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
